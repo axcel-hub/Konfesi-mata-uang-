@@ -10,3 +10,232 @@
 //Thailand: Baht Thailand (THB)
 //Timor Leste: Dolar Amerika Serikat (USD)
 //Vietnam: Dong Vietnam (VND)
+
+
+import tkinter as tk
+from tkinter import ttk, messagebox
+from collections import deque
+
+
+
+class BaseConverter:
+    """Parent Class untuk struktur dasar konverter."""
+    def __init__(self, base_currency="USD"):
+        self.base_currency = base_currency
+
+    def hitung(self, jumlah, asal, tujuan):
+        raise NotImplementedError("Method ini harus di-override oleh child class.")
+
+
+class SEACurrencyConverter(BaseConverter):
+    """Child Class (Inheritance) untuk 11 Negara Asia Tenggara."""
+    def __init__(self):
+        super().__init__("USD")
+      
+        self.__data_mata_uang = {
+            "IDR - Indonesia (Rupiah)": 15800.00,
+            "MYR - Malaysia (Ringgit)": 4.45,
+            "SGD - Singapura (Dolar)": 1.34,
+            "THB - Thailand (Baht)": 34.50,
+            "PHP - Filipina (Peso)": 58.50,
+            "VND - Vietnam (Dong)": 25400.00,
+            "BND - Brunei (Dolar)": 1.34,
+            "KHR - Kamboja (Riel)": 4060.00,
+            "LAK - Laos (Kip)": 21900.00,
+            "MMK - Myanmar (Kyat)": 2100.00,
+            "USD - Timor-Leste (Dolar AS)": 1.00
+        }
+
+    def get_daftar_negara(self):
+        return list(self.__data_mata_uang.keys())
+
+    def hitung(self, jumlah, asal, tujuan):
+        kurs_asal = self.__data_mata_uang[asal]
+        kurs_tujuan = self.__data_mata_uang[tujuan]
+        dalam_usd = jumlah / kurs_asal
+        return dalam_usd * kurs_tujuan
+
+
+
+class AplikasiKonverterGUI:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Konverter Mata Uang 11 Negara Asia Tenggara")
+        self.root.geometry("560x580")
+        self.root.resizable(False, False)
+
+        self.converter = SEACurrencyConverter()
+        daftar_negara = self.converter.get_daftar_negara()
+
+        self.antrean_konversi = deque()  
+        self.riwayat_stack = []    
+
+        self._bangun_antarmuka(daftar_negara)
+
+    def _bangun_antarmuka(self, daftar_negara):
+        lbl_judul = tk.Label(
+            self.root,
+            text="Konverter Mata Uang Asia Tenggara",
+            font=("Segoe UI", 14, "bold"),
+            pady=10
+        )
+        lbl_judul.pack()
+
+        frame_input = tk.Frame(self.root, padx=20, pady=5)
+        frame_input.pack(fill="x")
+
+        tk.Label(frame_input, text="Dari Negara:", font=("Segoe UI", 10)).grid(row=0, column=0, sticky="w", pady=5)
+        self.combo_asal = ttk.Combobox(frame_input, values=daftar_negara, state="readonly", width=35)
+        self.combo_asal.current(0) 
+        self.combo_asal.grid(row=0, column=1, pady=5, padx=10)
+
+        tk.Label(frame_input, text="Ke Negara:", font=("Segoe UI", 10)).grid(row=1, column=0, sticky="w", pady=5)
+        self.combo_tujuan = ttk.Combobox(frame_input, values=daftar_negara, state="readonly", width=35)
+        self.combo_tujuan.current(2)  
+        self.combo_tujuan.grid(row=1, column=1, pady=5, padx=10)
+
+        tk.Label(frame_input, text="Nominal Uang:", font=("Segoe UI", 10)).grid(row=2, column=0, sticky="w", pady=5)
+        self.entry_nominal = tk.Entry(frame_input, font=("Segoe UI", 10), width=38)
+        self.entry_nominal.grid(row=2, column=1, pady=5, padx=10)
+
+        frame_tombol = tk.Frame(self.root, pady=10)
+        frame_tombol.pack()
+
+        btn_konversi = tk.Button(
+            frame_tombol, text="Konversi Langsung", bg="#1976D2", fg="white",
+            font=("Segoe UI", 9, "bold"), width=18, command=self.konversi_langsung
+        )
+        btn_konversi.grid(row=0, column=0, padx=5)
+
+        btn_tambah_queue = tk.Button(
+            frame_tombol, text="+ Tambah ke Antrean", bg="#388E3C", fg="white",
+            font=("Segoe UI", 9, "bold"), width=18, command=self.tambah_ke_antrean
+        )
+        btn_tambah_queue.grid(row=0, column=1, padx=5)
+
+        btn_proses_queue = tk.Button(
+            frame_tombol, text="Proses Antrean (FIFO)", bg="#F57C00", fg="white",
+            font=("Segoe UI", 9, "bold"), width=18, command=self.proses_antrean
+        )
+        btn_proses_queue.grid(row=0, column=2, padx=5)
+
+        self.lbl_hasil = tk.Label(
+            self.root, text="Hasil: -", font=("Segoe UI", 12, "bold"),
+            fg="#0D47A1", pady=8
+        )
+        self.lbl_hasil.pack()
+
+        frame_list = tk.Frame(self.root, padx=20)
+        frame_list.pack(fill="both", expand=True)
+
+        tk.Label(frame_list, text="Antrean Konversi (Queue - FIFO):", font=("Segoe UI", 9, "bold")).pack(anchor="w")
+        self.listbox_queue = tk.Listbox(frame_list, height=4, font=("Consolas", 9))
+        self.listbox_queue.pack(fill="x", pady=(0, 10))
+
+        header_stack = tk.Frame(frame_list)
+        header_stack.pack(fill="x")
+        tk.Label(header_stack, text="Riwayat Hasil (Stack - LIFO):", font=("Segoe UI", 9, "bold")).pack(side="left")
+
+        btn_undo = tk.Button(
+            header_stack, text="Undo Riwayat Terakhir (Pop)", bg="#D32F2F", fg="white",
+            font=("Segoe UI", 8, "bold"), command=self.undo_riwayat
+        )
+        btn_undo.pack(side="right", pady=2)
+
+        self.listbox_stack = tk.Listbox(frame_list, height=7, font=("Consolas", 9))
+        self.listbox_stack.pack(fill="both", expand=True, pady=(2, 15))
+
+    def _validasi_input(self):
+        asal = self.combo_asal.get()
+        tujuan = self.combo_tujuan.get()
+        teks_nominal = self.entry_nominal.get().strip()
+
+        if not teks_nominal:
+            messagebox.showwarning("Peringatan", "Nominal uang tidak boleh kosong!")
+            return None
+
+        try:
+            nominal = float(teks_nominal)
+            if nominal <= 0:
+                messagebox.showwarning("Peringatan", "Nominal harus lebih besar dari 0!")
+                return None
+        except ValueError:
+            messagebox.showerror("Error", "Masukkan angka yang valid (contoh: 150000)!")
+            return None
+
+        if asal == tujuan:
+            messagebox.showinfo("Info", "Mata uang asal dan tujuan sama, nilainya tidak berubah.")
+
+        return nominal, asal, tujuan
+
+    def konversi_langsung(self):
+        data = self._validasi_input()
+        if data is None:
+            return
+
+        nominal, asal, tujuan = data
+        hasil = self.converter.hitung(nominal, asal, tujuan)
+
+        kode_asal = asal.split(" - ")[0]
+        kode_tujuan = tujuan.split(" - ")[0]
+        teks_hasil = f"{nominal:,.2f} {kode_asal} = {hasil:,.2f} {kode_tujuan}"
+
+        self.lbl_hasil.config(text=f"Hasil: {teks_hasil}")
+
+        self.riwayat_stack.append(teks_hasil)
+        self._perbarui_tampilan_list()
+        self.entry_nominal.delete(0, tk.END)
+
+    def tambah_ke_antrean(self):
+        data = self._validasi_input()
+        if data is None:
+            return
+
+        self.antrean_konversi.append(data)
+        self._perbarui_tampilan_list()
+        self.entry_nominal.delete(0, tk.END)
+
+    def proses_antrean(self):
+        if not self.antrean_konversi:
+            messagebox.showinfo("Info", "Antrean konversi masih kosong.")
+            return
+
+        nominal, asal, tujuan = self.antrean_konversi.popleft()
+        hasil = self.converter.hitung(nominal, asal, tujuan)
+
+        kode_asal = asal.split(" - ")[0]
+        kode_tujuan = tujuan.split(" - ")[0]
+        teks_hasil = f"[Antrean] {nominal:,.2f} {kode_asal} = {hasil:,.2f} {kode_tujuan}"
+
+        self.lbl_hasil.config(text=f"Hasil: {teks_hasil}")
+        self.riwayat_stack.append(teks_hasil)
+        self._perbarui_tampilan_list()
+
+    def undo_riwayat(self):
+        if not self.riwayat_stack:
+            messagebox.showinfo("Info", "Tidak ada riwayat untuk di-undo.")
+            return
+
+        dihapus = self.riwayat_stack.pop()
+        self._perbarui_tampilan_list()
+        messagebox.showinfo("Undo Berhasil", f"Menghapus riwayat terakhir:\n{dihapus}")
+
+    def _perbarui_tampilan_list(self):
+        self.listbox_queue.delete(0, tk.END)
+        self.listbox_stack.delete(0, tk.END)
+
+        for idx, item in enumerate(self.antrean_konversi, start=1):
+            nominal, asal, tujuan = item
+            kode_asal = asal.split(" - ")[0]
+            kode_tujuan = tujuan.split(" - ")[0]
+            self.listbox_queue.insert(tk.END, f"{idx}. {nominal:,.2f} {kode_asal} -> {kode_tujuan}")
+
+        # Render isi Stack dari elemen teratas (terbaru) ke bawah
+        for item in reversed(self.riwayat_stack):
+            self.listbox_stack.insert(tk.END, item)
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = AplikasiKonverterGUI(root)
+    root.mainloop()
