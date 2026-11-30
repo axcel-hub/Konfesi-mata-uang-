@@ -1,16 +1,15 @@
-//asia tenggara banyak bet jir=
-//Brunei Darussalam: Dolar Brunei (BND)
-//Filipina: Peso Filipina (PHP)
-//Indonesia: Rupiah (IDR)
-//Kamboja: Riel Kamboja (KHR)
-//Laos: Kip Laos (LAK)
-//Malaysia: Ringgit Malaysia (MYR)
-//Myanmar: Kyat Myanmar (MMK)
-//Singapura: Dolar Singapura (SGD)
-//Thailand: Baht Thailand (THB)
-//Timor Leste: Dolar Amerika Serikat (USD)
-//Vietnam: Dong Vietnam (VND)
-
+#asia tenggara banyak bet jir=
+#Brunei Darussalam: Dolar Brunei (BND)
+#Filipina: Peso Filipina (PHP)
+#Indonesia: Rupiah (IDR)
+#Kamboja: Riel Kamboja (KHR)
+#Laos: Kip Laos (LAK)
+#Malaysia: Ringgit Malaysia (MYR)
+#Myanmar: Kyat Myanmar (MMK)
+#Singapura: Dolar Singapura (SGD)
+#Thailand: Baht Thailand (THB)
+#Timor Leste: Dolar Amerika Serikat (USD)
+#Vietnam: Dong Vietnam (VND)
 
 import tkinter as tk
 from tkinter import ttk, messagebox
